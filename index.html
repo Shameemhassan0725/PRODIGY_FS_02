@@ -1,0 +1,290 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Employee Management System</title>
+
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        margin: 0;
+        background: linear-gradient(135deg, #74ebd5, #ACB6E5);
+    }
+
+    header {
+        background: linear-gradient(90deg, #2c3e50, #4ca1af);
+        color: white;
+        padding: 15px;
+        text-align: center;
+        letter-spacing: 1px;
+    }
+
+    .container {
+        width: 85%;
+        margin: 30px auto;
+    }
+
+    .card {
+        background: #ffffff;
+        padding: 20px;
+        margin-bottom: 20px;
+        border-radius: 12px;
+        box-shadow: 0 4px 15px rgba(0,0,0,0.15);
+        transition: transform 0.2s;
+    }
+
+    .card:hover {
+        transform: translateY(-5px);
+    }
+
+    h3 {
+        color: #2c3e50;
+    }
+
+    input {
+        padding: 10px;
+        margin: 8px 0;
+        width: 100%;
+        border-radius: 6px;
+        border: 1px solid #ccc;
+        outline: none;
+        transition: 0.3s;
+    }
+
+    input:focus {
+        border-color: #3498db;
+        box-shadow: 0 0 5px #3498db;
+    }
+
+    button {
+        padding: 10px;
+        margin-top: 10px;
+        width: 100%;
+        border-radius: 6px;
+        border: none;
+        color: white;
+        font-weight: bold;
+        background: linear-gradient(90deg, #36d1dc, #5b86e5);
+        cursor: pointer;
+        transition: 0.3s;
+    }
+
+    button:hover {
+        background: linear-gradient(90deg, #5b86e5, #36d1dc);
+        transform: scale(1.03);
+    }
+
+    table {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 10px;
+    }
+
+    th {
+        background: #3498db;
+        color: white;
+    }
+
+    th, td {
+        padding: 12px;
+        text-align: center;
+    }
+
+    tr:nth-child(even) {
+        background: #f2f7ff;
+    }
+
+    tr:hover {
+        background: #d6eaff;
+    }
+
+    .actions button {
+        width: auto;
+        margin: 2px;
+        padding: 6px 12px;
+        border-radius: 5px;
+    }
+
+    .edit {
+        background: linear-gradient(90deg, #f7971e, #ffd200);
+        color: black;
+    }
+
+    .delete {
+        background: linear-gradient(90deg, #ff416c, #ff4b2b);
+    }
+
+    .hidden {
+        display: none;
+    }
+
+    .error {
+        color: red;
+        font-size: 14px;
+    }
+</style>
+
+</head>
+<body>
+
+<header>
+    <h2>Employee Management System</h2>
+</header>
+
+<div class="container">
+
+    <!-- Login -->
+    <div id="loginSection" class="card">
+        <h3>Admin Login</h3>
+        <input type="text" id="username" placeholder="Username">
+        <input type="password" id="password" placeholder="Password">
+        <button onclick="login()">Login</button>
+        <p class="error" id="loginError"></p>
+    </div>
+
+    <!-- Main App -->
+    <div id="appSection" class="hidden">
+
+        <!-- Form -->
+        <div class="card">
+            <h3>Add / Update Employee</h3>
+            <input type="hidden" id="empIndex">
+
+            <input type="text" id="name" placeholder="Employee Name">
+            <input type="email" id="email" placeholder="Email">
+            <input type="text" id="role" placeholder="Role">
+
+            <button onclick="saveEmployee()">Save Employee</button>
+            <p class="error" id="formError"></p>
+        </div>
+
+        <!-- Table -->
+        <div class="card">
+            <h3>Employee List</h3>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="employeeTable"></tbody>
+            </table>
+        </div>
+
+    </div>
+</div>
+
+<script>
+    const ADMIN_USER = "admin";
+    const ADMIN_PASS = "1234";
+
+    function login() {
+        let user = document.getElementById("username").value;
+        let pass = document.getElementById("password").value;
+
+        if (user === ADMIN_USER && pass === ADMIN_PASS) {
+            document.getElementById("loginSection").classList.add("hidden");
+            document.getElementById("appSection").classList.remove("hidden");
+            loadEmployees();
+        } else {
+            document.getElementById("loginError").innerText = "Invalid credentials!";
+        }
+    }
+
+    function getEmployees() {
+        return JSON.parse(localStorage.getItem("employees")) || [];
+    }
+
+    function saveEmployees(data) {
+        localStorage.setItem("employees", JSON.stringify(data));
+    }
+
+    function validateForm(name, email, role) {
+        if (!name || !email || !role) {
+            return "All fields are required";
+        }
+
+        let emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (!emailPattern.test(email)) {
+            return "Invalid email format";
+        }
+
+        return "";
+    }
+
+    function saveEmployee() {
+        let name = document.getElementById("name").value.trim();
+        let email = document.getElementById("email").value.trim();
+        let role = document.getElementById("role").value.trim();
+        let index = document.getElementById("empIndex").value;
+
+        let error = validateForm(name, email, role);
+        if (error) {
+            document.getElementById("formError").innerText = error;
+            return;
+        }
+
+        let employees = getEmployees();
+
+        if (index === "") {
+            employees.push({ name, email, role });
+        } else {
+            employees[index] = { name, email, role };
+        }
+
+        saveEmployees(employees);
+        clearForm();
+        loadEmployees();
+    }
+
+    function loadEmployees() {
+        let employees = getEmployees();
+        let table = document.getElementById("employeeTable");
+        table.innerHTML = "";
+
+        employees.forEach((emp, index) => {
+            table.innerHTML += `
+                <tr>
+                    <td>${emp.name}</td>
+                    <td>${emp.email}</td>
+                    <td>${emp.role}</td>
+                    <td class="actions">
+                        <button class="edit" onclick="editEmployee(${index})">Edit</button>
+                        <button class="delete" onclick="deleteEmployee(${index})">Delete</button>
+                    </td>
+                </tr>
+            `;
+        });
+    }
+
+    function editEmployee(index) {
+        let employees = getEmployees();
+        let emp = employees[index];
+
+        document.getElementById("name").value = emp.name;
+        document.getElementById("email").value = emp.email;
+        document.getElementById("role").value = emp.role;
+        document.getElementById("empIndex").value = index;
+    }
+
+    function deleteEmployee(index) {
+        let employees = getEmployees();
+        employees.splice(index, 1);
+        saveEmployees(employees);
+        loadEmployees();
+    }
+
+    function clearForm() {
+        document.getElementById("name").value = "";
+        document.getElementById("email").value = "";
+        document.getElementById("role").value = "";
+        document.getElementById("empIndex").value = "";
+        document.getElementById("formError").innerText = "";
+    }
+</script>
+
+</body>
+</html>
